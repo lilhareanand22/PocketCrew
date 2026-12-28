@@ -4,18 +4,18 @@ Work on one phase at a time. Each phase ends with a build, fixes and a stop. Do 
 
 ## 1. Setup
 
-- [ ] 1.1 Set `minSdk` 26 and Java 21, and add KSP and the ADK, Firebase, LiteRT-LM and ML Kit dependencies to the version catalog. Verify that `./gradlew assembleDebug` succeeds.
-- [ ] 1.2 Apply the google-services plugin only when `app/google-services.json` exists. Verify that the app builds without the file.
-- [ ] 1.3 Add `PocketCrewApplication`, `AppContainer` and navigation with a placeholder for each screen. Verify that every screen opens from Home.
-- [ ] 1.4 Build the Home screen with cloud, Nano and Gemma statuses, using ML Kit's `checkStatus()` for Nano. Verify with unit tests for each status message.
-- [ ] 1.5 Write the README with the build steps and the Firebase setup, including the App Check debug token. Verify that each command runs as written.
-- [ ] 1.6 Run `./gradlew assembleDebug testDebugUnitTest`, fix any errors, then stop for the user to test Home on the phone.
+- [x] 1.1 Set `minSdk` 26 and Java 21, and add KSP and the ADK, Firebase, LiteRT-LM and ML Kit dependencies to the version catalog. Verify that `./gradlew assembleDebug` succeeds.
+- [x] 1.2 Apply the google-services plugin only when `app/google-services.json` exists. Verify that the app builds without the file.
+- [x] 1.3 Add `PocketCrewApplication`, Hilt dependency injection and navigation with a placeholder for each screen. Verify that every screen opens from Home.
+- [x] 1.4 Build the Home screen with cloud, Nano and Gemma statuses, using ML Kit's `checkStatus()` for Nano. Verify with unit tests for each status message.
+- [x] 1.5 Write the README with the build steps and the Firebase setup, including the App Check debug token. Verify that each command runs as written.
+- [x] 1.6 Run `./gradlew assembleDebug testDebugUnitTest`, fix any errors, then stop for the user to test Home on the phone.
 
 ## 2. Cloud Assistant
 
 Needs from the user first: a Firebase project on the Spark plan, AI Logic set up with the Gemini Developer API, and `google-services.json` in `app/`.
 
-- [ ] 2.1 Add App Check with the debug provider in the `debug` source set and Play Integrity in `release`. Verify that `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` does not list the debug provider.
+- [x] 2.1 Add App Check with the debug provider in the `debug` source set and Play Integrity in `release`. Verify that `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` does not list the debug provider.
 - [ ] 2.2 Ask the user to register the debug token printed in Logcat. Verify that a plain cloud message gets a reply.
 - [ ] 2.3 Add the saved task store and the `addTask`, `listTasks` and `deleteTask` tools, with `requireConfirmation = true` on `deleteTask`. Verify with unit tests for the store and the tools.
 - [ ] 2.4 Prove that a tool call and a delete approval work with `GenerativeBackend.googleAI()`. Verify on the phone. If this fails, stop and tell the user before trying another provider.

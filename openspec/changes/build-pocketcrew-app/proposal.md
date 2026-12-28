@@ -41,7 +41,7 @@ None. The project has no existing specs.
 ## Impact
 
 - **Code**: The app module gains all of its features. Only the template `MainActivity` and theme exist today.
-- **Dependencies**: ADK for Kotlin 2.2.0 (core, Firebase, LiteRT-LM and the KSP processor), ADK ML Kit 2.2.0-beta, Firebase AI, Firebase App Check, LiteRT-LM and ML Kit GenAI.
+- **Dependencies**: ADK for Kotlin 2.2.0 (core, Firebase, LiteRT-LM and the KSP processor), ADK ML Kit 2.2.0-beta, Hilt, Firebase AI, Firebase App Check, LiteRT-LM and ML Kit GenAI.
 - **External setup**: The developer needs a Firebase project on the Spark plan, a local `google-services.json` and a registered App Check debug token.
 - **Device**: The target phone is a Galaxy S24 FE with 8 GB of RAM. Google does not list it as supporting Gemini Nano, so Gemma is the normal path there.
 - **Privacy**: Cloud Assistant and Crew Mode send data to Google. All other screens and Private mode do not send prompts or replies off the phone.

@@ -24,17 +24,16 @@ See `proposal.md` for the motivation. These facts shape the approach. They come 
 
 **Non-Goals:**
 
-- A dependency injection framework. One hand-written container is enough.
 - Multiple Gradle modules. Packages inside `app` are enough.
 - Release hardening beyond a working App Check provider.
 
 ## Decisions
 
-### 1. One module, one container, one ViewModel per screen
+### 1. One module, Hilt, one ViewModel per screen
 
-Packages: `home`, `cloud`, `gemma`, `ondevice`, `writer`, `memory`, `crew`, `trace`, `data` and `ui`. An `AppContainer` owned by the `Application` holds shared objects. ViewModels expose a `StateFlow` and collect ADK events.
+Packages: `home`, `cloud`, `gemma`, `ondevice`, `writer`, `memory`, `crew`, `trace`, `data` and `ui`. Hilt provides shared objects from `di/AppModule`. ViewModels expose a `StateFlow` and collect ADK events.
 
-*Alternative:* Hilt. It adds setup without helping a demo of this size.
+*Alternative:* A hand-written container. It needs less setup, but the project owner chose Hilt.
 
 ### 2. Firebase AI on the Gemini Developer API
 

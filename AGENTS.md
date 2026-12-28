@@ -22,4 +22,3 @@
 
 - Do not randomly delete comments. If you realise that a
   comment is outdated inform the user to verify it before deleting.
-- Write comments only when we need to express the why we do something. When we include complex business logic. The what should be inferred by the clean code.
