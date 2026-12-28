@@ -1,9 +1,12 @@
 package com.example.pocketcrew.di
 
 import android.content.Context
+import com.example.pocketcrew.cloud.CloudModel
+import com.example.pocketcrew.cloud.firebaseCloudModel
 import com.example.pocketcrew.data.AndroidNetworkMonitor
 import com.example.pocketcrew.data.CloudConfig
 import com.example.pocketcrew.data.NetworkMonitor
+import com.example.pocketcrew.data.TaskStore
 import com.example.pocketcrew.gemma.GemmaModelFile
 import com.example.pocketcrew.ondevice.MlKitNanoClient
 import com.example.pocketcrew.ondevice.NanoClient
@@ -39,4 +42,18 @@ object AppModule {
     @Singleton
     fun gemmaModelFile(@ApplicationContext context: Context) =
         GemmaModelFile(context.noBackupFilesDir)
+
+    @Provides
+    @Singleton
+    fun cloudModel(): CloudModel = firebaseCloudModel()
+
+    @Provides
+    @Singleton
+    fun taskStore(@ApplicationContext context: Context): TaskStore {
+        val preferences = context.getSharedPreferences("tasks", Context.MODE_PRIVATE)
+        return TaskStore(
+            load = { preferences.getString("tasks", "").orEmpty() },
+            save = { preferences.edit().putString("tasks", it).apply() },
+        )
+    }
 }

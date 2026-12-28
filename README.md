@@ -2,7 +2,7 @@
 
 An Android demo of Google's ADK for Kotlin with cloud and on-device agents.
 
-The app is built in phases. Phase 1 (setup and Home) is done. See `doc/` for what each phase added, and `openspec/changes/build-pocketcrew-app/` for the plan.
+The app is built in phases. Phase 1 (setup and Home) and phase 2 (Cloud Assistant) are built. See `doc/` for what each phase added, and `openspec/changes/build-pocketcrew-app/` for the plan.
 
 ## Requirements
 

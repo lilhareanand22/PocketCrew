@@ -16,13 +16,13 @@ Work on one phase at a time. Each phase ends with a build, fixes and a stop. Do 
 Needs from the user first: a Firebase project on the Spark plan, AI Logic set up with the Gemini Developer API, and `google-services.json` in `app/`.
 
 - [x] 2.1 Add App Check with the debug provider in the `debug` source set and Play Integrity in `release`. Verify that `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` does not list the debug provider.
-- [ ] 2.2 Ask the user to register the debug token printed in Logcat. Verify that a plain cloud message gets a reply.
-- [ ] 2.3 Add the saved task store and the `addTask`, `listTasks` and `deleteTask` tools, with `requireConfirmation = true` on `deleteTask`. Verify with unit tests for the store and the tools.
-- [ ] 2.4 Prove that a tool call and a delete approval work with `GenerativeBackend.googleAI()`. Verify on the phone. If this fails, stop and tell the user before trying another provider.
-- [ ] 2.5 Build the shared chat screen, the `CloudViewModel` and the approval dialog that names the task. Verify approve and decline with unit tests that use a fake `Model`.
-- [ ] 2.6 Add the event-to-trace mapper and the trace panel. Verify with unit tests for agent, tool call, tool result and error rows.
+- [x] 2.2 Ask the user to register the debug token printed in Logcat. Verify that a plain cloud message gets a reply.
+- [x] 2.3 Add the saved task store and the `addTask`, `listTasks` and `deleteTask` tools, with `requireConfirmation = true` on `deleteTask`. Verify with unit tests for the store and the tools.
+- [x] 2.4 Prove that a tool call and a delete approval work with `GenerativeBackend.googleAI()`. Verify on the phone. If this fails, stop and tell the user before trying another provider.
+- [x] 2.5 Build the shared chat screen, the `CloudViewModel` and the approval dialog that names the task. Verify approve and decline with unit tests that use a fake `Model`.
+- [x] 2.6 Add the event-to-trace mapper and the trace panel. Verify with unit tests for agent, tool call, tool result and error rows.
 - [ ] 2.7 Handle offline, quota and attestation errors with clear messages. Verify with unit tests for each message and an airplane mode check.
-- [ ] 2.8 Run `./gradlew assembleDebug testDebugUnitTest`, fix any errors, then stop for the user to test Cloud Assistant.
+- [x] 2.8 Run `./gradlew assembleDebug testDebugUnitTest`, fix any errors, then stop for the user to test Cloud Assistant.
 
 ## 3. Gemma
 

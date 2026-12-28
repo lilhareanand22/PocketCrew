@@ -8,8 +8,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.pocketcrew.cloud.CloudViewModel
 import com.example.pocketcrew.home.HomeScreen
 import com.example.pocketcrew.home.HomeViewModel
+import com.example.pocketcrew.ui.chat.ChatScreen
 
 @Composable
 fun PocketCrewNavHost() {
@@ -28,7 +30,21 @@ fun PocketCrewNavHost() {
                 onOpen = { navController.navigate(it.name) { launchSingleTop = true } },
             )
         }
-        Screen.entries.filter { it != Screen.HOME }.forEach { screen ->
+        composable(Screen.CLOUD_ASSISTANT.name) {
+            val viewModel = hiltViewModel<CloudViewModel>()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            ChatScreen(
+                title = Screen.CLOUD_ASSISTANT.title,
+                state = state,
+                onSend = viewModel::send,
+                onRetry = viewModel::retry,
+                onApprove = viewModel::approve,
+                onDecline = viewModel::decline,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        val built = listOf(Screen.HOME, Screen.CLOUD_ASSISTANT)
+        Screen.entries.filter { it !in built }.forEach { screen ->
             composable(screen.name) {
                 PlaceholderScreen(screen, onBack = { navController.popBackStack() })
             }
