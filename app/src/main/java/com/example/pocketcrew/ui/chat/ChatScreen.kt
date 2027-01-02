@@ -27,9 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.pocketcrew.trace.TracePanel
 import com.example.pocketcrew.ui.ScreenScaffold
+import com.example.pocketcrew.ui.theme.PocketCrewTheme
 
 /** The chat screen shared by every mode that talks to an agent. */
 @Composable
@@ -64,7 +66,9 @@ fun ChatScreen(
     }
 
     if (showTrace) TracePanel(state.trace, onClose = { showTrace = false })
-    state.approvalQuestion?.let { ApprovalDialog(it, onApprove, onDecline) }
+    state.approvalQuestion?.let {
+        ApprovalDialog(it, onApprove, onDecline)
+    }
 }
 
 @Composable
@@ -141,5 +145,29 @@ private fun MessageInput(
         ) {
             Text("Send")
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MessagesPreview() {
+    PocketCrewTheme {
+        Messages(
+            state =
+                ChatUiState(
+                    messages =
+                        listOf(
+                            ChatMessage(fromUser = true, text = "What's on the crew schedule today?"),
+                            ChatMessage(
+                                fromUser = false,
+                                text = "Three sessions are planned: standup, design review, and retro.",
+                            ),
+                        ),
+                    isWorking = true,
+                    error = "Something went wrong.",
+                ),
+            onRetry = {},
+            modifier = Modifier,
+        )
     }
 }

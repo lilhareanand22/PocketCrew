@@ -63,12 +63,14 @@ class CloudViewModel
         private var toolRan = false
         private var replied = false
 
+        /** Shows the user's message in the chat and sends it to the agent. */
         fun send(text: String) {
             if (text.isBlank() || !_state.value.canSend) return
             _state.update { it.copy(messages = it.messages + ChatMessage(fromUser = true, text.trim())) }
             run(userText(text.trim()))
         }
 
+        /** Runs the last request again, after an error. */
         fun retry() {
             val request = lastRequest ?: return
             if (!_state.value.canSend) return
@@ -76,10 +78,16 @@ class CloudViewModel
             run(if (toolRan) userText("Continue. Do not repeat tool calls that already ran.") else request)
         }
 
+        /** The user said yes to the question on screen. */
         fun approve() = answerApproval(confirmed = true)
 
+        /** The user said no to the question on screen. */
         fun decline() = answerApproval(confirmed = false)
 
+        /**
+         * Saves one answer. Then asks the next question, or, if none are left,
+         * sends all the answers back to the agent.
+         */
         private fun answerApproval(confirmed: Boolean) {
             val request = approvals.removeFirstOrNull() ?: return
             answers +=
@@ -100,6 +108,10 @@ class CloudViewModel
             }
         }
 
+        /**
+         * Runs one turn of the agent: checks the network, collects the agent's events,
+         * and turns any failure into a message for the user.
+         */
         private fun run(request: Content) {
             lastRequest = request
             toolRan = false
@@ -128,6 +140,10 @@ class CloudViewModel
             }
         }
 
+        /**
+         * Handles one event from the agent. Adds it to the trace, then picks up errors,
+         * approval requests, tool results and reply text.
+         */
         private fun onEvent(event: Event) {
             _state.update { it.copy(trace = it.trace + event.toTraceRows(BACKEND)) }
 
@@ -153,12 +169,14 @@ class CloudViewModel
             }
         }
 
+        /** Shows an error, adds it to the trace and drops any waiting approvals. */
         private fun fail(message: String) {
             val row = TraceRow(TraceKind.ERROR, "task_assistant", BACKEND, message)
             approvals.clear()
             _state.update { it.copy(error = message, trace = it.trace + row) }
         }
 
+        /** Puts the first waiting question on screen, or clears it if there is none. */
         private fun showNextApproval() {
             val question = approvals.firstOrNull()?.let(::approvalQuestion)
             _state.update { it.copy(approvalQuestion = question) }
@@ -173,6 +191,7 @@ class CloudViewModel
             return if (task != null) "Delete the task \"${task.title}\"?" else "Delete the task with id $id?"
         }
 
+        /** Wraps plain text as a user message that ADK understands. */
         private fun userText(text: String) = Content.fromText(Role.USER, text)
 
         private companion object {

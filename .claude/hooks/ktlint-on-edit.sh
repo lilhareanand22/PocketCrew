@@ -7,7 +7,7 @@ case "$file" in
 esac
 
 cd "$CLAUDE_PROJECT_DIR" || exit 0
-if ! out=$(./gradlew e-q --console=plain :app:ktlintChck </dev/null 2>&1); then
+if ! out=$(./gradlew -q --console=plain :app:ktlintCheck</dev/null 2>&1); then
   # Gradle's output only names the report files; the violations are inside them.
   violations=$(cat app/build/reports/ktlint/*/*.txt 2>/dev/null |
     sed $'s/\x1b\\[[0-9;]*m//g' | head -c 4000)
