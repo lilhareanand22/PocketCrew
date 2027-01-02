@@ -15,15 +15,41 @@ This phase adds the first agent. You chat with a cloud model (Gemini) and it man
 | 2.7 Error messages | Built and unit tested. **The airplane mode check is still open.** |
 | 2.8 Build and tests | Both pass |
 
-## The parts
+## Architecture
 
-```text
-ChatScreen <-- state --- CloudViewModel ---> ADK runner ---> task_assistant agent
-     |                        |                                  |          |
-     +--- send, approve ----->+                             Gemini model   TaskTools
-                              |                            (Firebase AI)      |
-                              +--- event --> trace rows                    TaskStore
+```mermaid
+flowchart TB
+    User(["User"])
+
+    subgraph Phone["On the phone"]
+        UI["UI: Jetpack Compose<br/>ChatScreen, ApprovalDialog, TracePanel"]
+        VM["CloudViewModel<br/>screen state and trace rows"]
+
+        subgraph ADK["Agent layer: ADK for Kotlin"]
+            Runner["InMemoryRunner<br/>keeps the session"]
+            Agent["LlmAgent: task_assistant<br/>instruction and tools"]
+            Tools["TaskTools<br/>add, list, delete"]
+        end
+
+        Store[("TaskStore<br/>SharedPreferences")]
+    end
+
+    subgraph Google["In the cloud: Google"]
+        Firebase["Firebase AI Logic<br/>checks App Check"]
+        Gemini["Gemini model"]
+    end
+
+    User <--> UI
+    UI <-- "actions and state" --> VM
+    VM <-- "message and events" --> Runner
+    Runner <--> Agent
+    Agent <-- "tool calls" --> Tools
+    Tools <--> Store
+    Agent <-- "prompts and replies" --> Firebase
+    Firebase <--> Gemini
 ```
+
+## The files
 
 All paths are under `app/src/main/java/com/example/pocketcrew/`.
 
@@ -45,22 +71,69 @@ All paths are under `app/src/main/java/com/example/pocketcrew/`.
 
 The chat screen and the trace do not depend on the cloud. Later phases can reuse them.
 
-## ADK words used here
+## AI technologies we learned
 
-- **Model**: the thing that writes answers. Here it is Gemini.
-- **Agent** (`LlmAgent`): a model with a name, an instruction and tools.
-- **Tool**: a Kotlin function that the model can ask the app to run.
-- **Runner**: runs the agent and keeps the conversation (the session).
-- **Event**: one thing that happened, such as a reply, a tool call or a tool result.
+| Technology | What it is | How we used it |
+|---|---|---|
+| **Generative AI / LLM** | A large language model that writes text | It understands your message and writes the reply |
+| **Gemini** | Google's LLM family | We use `gemini-4-hydrogen` |
+| **Firebase AI Logic** | Lets an app call Gemini without its own server | `cloud/CloudModel.kt` |
+| **Gemini Developer API** | The Gemini service with a free tier | `GenerativeBackend.googleAI()` |
+| **ADK (Agent Development Kit) for Kotlin** | Google's library for building agents | Agent, runner, tools and events |
+| **KSP** | Generates Kotlin code at build time. Not AI itself | Turns `@Tool` functions into agent tools |
+| **Firebase App Check** | Security, not AI | Stops other apps from using our AI quota |
 
-## What happens when you send a message
+## AI keywords
 
-1. `ChatScreen` calls `send()` on the ViewModel.
-2. The ViewModel checks that the phone is online.
-3. It gives the message to `runner.runAsync(...)`. This returns a stream of events.
-4. The model may ask for a tool, for example `addTask`. ADK runs the function and sends the result back to the model.
-5. The model writes a reply.
-6. For each event, the ViewModel adds trace rows and, if there is text, a chat message.
+| Keyword | Simple meaning | In our app |
+|---|---|---|
+| **Prompt** | The text sent to the model | Your message, plus the conversation so far |
+| **System instruction** | Rules the model follows in every reply | `instruction` in `CloudAgent.kt` |
+| **Token** | A small piece of text that the model counts | One request used about 300 to 750 tokens in our test |
+| **Thinking tokens** | Tokens the model uses to reason before it answers | Seen in the usage numbers while testing |
+| **Context** | Everything the model can see for one request | It grows with each message, so requests get bigger |
+| **Quota** | How much you may use for free | We show a message when it is used up |
+| **Latency** | How long the model takes to answer | Sometimes more than a minute |
+| **Agent** | A model with instructions and tools, that can act | `task_assistant` |
+| **Tool calling (function calling)** | The model asks the app to run a function | `addTask`, `listTasks`, `deleteTask` |
+| **Tool schema** | The name, description and inputs of a tool | Made by KSP from `@Tool` and `@Param` |
+| **Human-in-the-loop** | A person approves before the AI acts | The delete approval dialog |
+| **Runner** | Runs the agent step by step | `InMemoryRunner` |
+| **Session** | The conversation the runner remembers | In memory, lost when you leave the screen |
+| **Event** | One thing that happened in a run | Reply, tool call, tool result or error |
+| **Trace (observability)** | A record of what the agent did | The Agent Trace panel |
+| **Fake model** | A stand-in model with prepared answers | Used in unit tests |
+
+Later phases add **on-device AI** (Gemma and Gemini Nano), **model fallback** and **multi-agent** runs.
+
+## Flow: sending a message
+
+Here you ask the assistant to add a task.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Chat as ChatScreen
+    participant VM as CloudViewModel
+    participant ADK as ADK runner and agent
+    participant AI as Gemini
+    participant Tool as TaskTools
+
+    User->>Chat: "Add a task: buy milk"
+    Chat->>VM: send(text)
+    VM->>VM: Is the phone online?
+    VM->>ADK: runAsync(message)
+    ADK->>AI: message + instruction + tool list
+    AI-->>ADK: call addTask(title)
+    ADK->>Tool: run addTask
+    Tool-->>ADK: id and title
+    ADK->>AI: tool result
+    AI-->>ADK: "I added it."
+    ADK-->>VM: events
+    VM-->>Chat: new message and trace rows
+```
+
+The model never runs code itself. It only **asks** for a tool. ADK runs it on the phone.
 
 ## Tools
 
@@ -79,15 +152,17 @@ A tool returns a map. A problem is returned as `"error"`, so the model can expla
 
 `deleteTask` has `requireConfirmation = true`. ADK then does not run it straight away.
 
-```text
-model asks deleteTask(id = 1)
-   -> ADK sends the call "adk_request_confirmation" and stops
-   -> app shows: Delete the task "Buy milk"?
-   -> user taps Approve or Decline
-   -> app sends back the same call id with confirmed = true or false
-   -> ADK runs the tool, or tells the model it was rejected
-   -> model writes the reply
+```mermaid
+flowchart TD
+    A["Model asks for deleteTask(id)"] --> B["ADK pauses the tool and asks for confirmation"]
+    B --> C{"Dialog: Delete this task?"}
+    C -- "Approve" --> D["ADK runs deleteTask"]
+    C -- "Decline or close" --> E["ADK tells the model it was rejected"]
+    D --> F["Model writes the reply"]
+    E --> F
 ```
+
+The app answers with the same call id and `confirmed = true` or `false`.
 
 - The dialog looks up the id, so it can **name the task**.
 - Closing the dialog counts as **Decline**.
@@ -114,6 +189,21 @@ Tap **Trace** to see the steps: agent replies, tool calls with their input, tool
 The trace is kept in memory only. It is gone when you leave the screen.
 
 ## Error messages
+
+```mermaid
+flowchart TD
+    S["Send"] --> O{"Online?"}
+    O -- "No" --> M["Show a message and Try again"]
+    O -- "Yes" --> R["Run the agent"]
+    R --> X{"Result"}
+    X -- "Reply or approval request" --> OK["Show it"]
+    X -- "Error or empty reply" --> M
+    M -- "Try again" --> T{"Did a tool already run?"}
+    T -- "No" --> Same["Send the same request"]
+    T -- "Yes" --> Cont["Ask the model to continue"]
+    Same --> O
+    Cont --> O
+```
 
 | Problem | Message |
 |---|---|
