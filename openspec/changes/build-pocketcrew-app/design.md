@@ -140,6 +140,16 @@ One mapper turns events into trace rows: agent, tool call, tool result and error
 
 Tasks are saved in `SharedPreferences` and shared by Cloud Assistant, Crew Mode and Private mode. Notes are a small read-only list in the app. Neither needs a database.
 
+### 13. OpenAI as a second cloud provider, in debug builds only
+
+Cloud Assistant uses ADK's `ChatCompletions` model with the same agent and tools. Firebase stays the default. Each provider has its own runner, so switching starts a new chat.
+
+The key comes from `OPENAI_API_KEY` in `local.properties`. Gradle puts it in `BuildConfig` for debug builds only. The OpenAI library is a `debugImplementation`, and `debug` and `release` source sets have the same function names, so release builds contain neither. A debug APK does contain the key and must not be shared. App Check does not protect OpenAI requests.
+
+The model is `gpt-5.4-mini`. ADK 2.2.0 cannot set `reasoning_effort`, and newer OpenAI models call tools through Chat Completions only when it is `none`. That is this model's default. A model can be changed only if it allows tool calls without setting it.
+
+*Alternative:* A server that holds the key. It is safe for release builds, but it must be built, hosted and protected. ADK's Responses API is not in 2.2.0.
+
 ## Risks / Trade-offs
 
 - [ADK does not test `googleAI()`] → Prove tool calls and approval first. If they fail, stop and ask before moving to the paid plan.

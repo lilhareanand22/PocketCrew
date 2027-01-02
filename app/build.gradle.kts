@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,6 +8,22 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
 }
+
+// The OpenAI key stays in local.properties, which Git ignores. It is empty when not set.
+val openAiKey: String =
+    Properties()
+        .apply {
+            val file = rootProject.layout.projectDirectory.file("local.properties")
+            load(
+                providers
+                    .fileContents(file)
+                    .asText
+                    .getOrElse("")
+                    .reader(),
+            )
+        }.getProperty("OPENAI_API_KEY", "")
+        .trim()
+        .removeSurrounding("\"")
 
 // Each developer adds their own Firebase file, so the app must also build without it.
 if (file("google-services.json").exists()) {
@@ -29,6 +47,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Debug only: anyone who has an app can read a key that is packed inside it.
+            buildConfigField("String", "OPENAI_API_KEY", "\"$openAiKey\"")
+        }
         release {
             optimization {
                 enable = true
@@ -41,6 +63,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
     // Several ADK and Firebase libraries ship these files, which would clash in the APK.
@@ -94,6 +117,7 @@ dependencies {
     implementation(libs.adk.firebase)
     implementation(libs.adk.litertlm)
     implementation(libs.adk.mlkit)
+    debugImplementation(libs.adk.openai)
     ksp(libs.adk.processor)
 
     implementation(platform(libs.firebase.bom))

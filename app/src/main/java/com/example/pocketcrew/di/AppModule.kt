@@ -2,7 +2,8 @@ package com.example.pocketcrew.di
 
 import android.content.Context
 import com.example.pocketcrew.cloud.CloudModel
-import com.example.pocketcrew.cloud.firebaseCloudModel
+import com.example.pocketcrew.cloud.cloudModels
+import com.example.pocketcrew.cloud.hasOpenAiKey
 import com.example.pocketcrew.data.AndroidNetworkMonitor
 import com.example.pocketcrew.data.CloudConfig
 import com.example.pocketcrew.data.NetworkMonitor
@@ -27,7 +28,7 @@ object AppModule {
     @Singleton
     fun cloudConfig(
         @ApplicationContext context: Context,
-    ) = CloudConfig(isConfigured = FirebaseApp.getApps(context).isNotEmpty())
+    ) = CloudConfig(isConfigured = FirebaseApp.getApps(context).isNotEmpty(), hasOpenAiKey = hasOpenAiKey)
 
     @Provides
     @Singleton
@@ -47,7 +48,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun cloudModel(): CloudModel = firebaseCloudModel()
+    fun cloudModel(): CloudModel = cloudModels()
 
     @Provides
     @Singleton

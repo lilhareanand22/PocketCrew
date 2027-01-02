@@ -38,21 +38,29 @@ class CloudViewModelTest {
     private val online = MutableStateFlow(true)
     private val model = FakeModel()
 
+    /** The providers that a model was created for, in order. */
+    private val created = mutableListOf<CloudProvider>()
+
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(configured: Boolean = true) =
-        CloudViewModel(
-            CloudConfig(configured),
-            { model },
-            object : NetworkMonitor {
-                override val isOnline = online
-            },
-            store,
-        )
+    private fun viewModel(
+        configured: Boolean = true,
+        openAiKey: Boolean = false,
+    ) = CloudViewModel(
+        CloudConfig(configured, openAiKey),
+        { provider ->
+            created += provider
+            model
+        },
+        object : NetworkMonitor {
+            override val isOnline = online
+        },
+        store,
+    )
 
     /** Waits until the agent has finished, or stopped to ask for approval. */
     private suspend fun CloudViewModel.settled() = state.first { !it.isWorking }
@@ -224,6 +232,49 @@ class CloudViewModelTest {
                 viewModel.state.value.messages
                     .isEmpty(),
             )
+        }
+
+    @Test
+    fun `openai is offered only when the build has a key`() {
+        assertEquals(listOf(CloudProvider.FIREBASE), viewModel().providers)
+        assertEquals(CloudProvider.entries, viewModel(openAiKey = true).providers)
+    }
+
+    @Test
+    fun `openai is used when it is the only provider`() {
+        val viewModel = viewModel(configured = false, openAiKey = true)
+
+        assertEquals(CloudProvider.OPENAI, viewModel.provider.value)
+        assertNull(viewModel.state.value.unavailable)
+    }
+
+    @Test
+    fun `switching provider starts a new chat with the other model`() =
+        runTest {
+            model.reply(text("Hello from Firebase."))
+            model.reply(text("Hello from OpenAI."))
+            val viewModel = viewModel(openAiKey = true)
+            viewModel.send("Hi")
+            viewModel.settled()
+
+            viewModel.selectProvider(CloudProvider.OPENAI)
+            assertTrue(
+                viewModel.state.value.messages
+                    .isEmpty(),
+            )
+            viewModel.send("Hi again")
+            val state = viewModel.settled()
+
+            assertEquals(listOf(CloudProvider.FIREBASE, CloudProvider.OPENAI), created)
+            assertEquals("Hello from OpenAI.", state.messages.last().text)
+            // The new model does not get the old chat.
+            assertEquals(
+                1,
+                model.requests
+                    .last()
+                    .contents.size,
+            )
+            assertEquals("Cloud (OpenAI)", state.trace.single().backend)
         }
 
     private fun text(text: String) = Part(text = text)

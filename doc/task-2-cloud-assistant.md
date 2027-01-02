@@ -12,7 +12,7 @@ This phase adds the first agent. You chat with a cloud model (Gemini) and it man
 | 2.4 Tools on the free tier | Tool calls and delete approval work with `GenerativeBackend.googleAI()` |
 | 2.5 Chat screen and approval | Shared chat screen, `CloudViewModel` and approval dialog |
 | 2.6 Agent Trace | Every step of a run, in a bottom panel |
-| 2.7 Error messages | Built and unit tested. **The airplane mode check is still open.** |
+| 2.7 Error messages | Built, unit tested and checked in airplane mode |
 | 2.8 Build and tests | Both pass |
 
 ## Architecture
@@ -55,9 +55,12 @@ All paths are under `app/src/main/java/com/example/pocketcrew/`.
 
 | File | Job |
 |---|---|
-| `cloud/CloudModel.kt` | Creates the Gemini model |
+| `cloud/CloudModel.kt` | Creates the model of the chosen provider |
+| `cloud/CloudProvider.kt` | The two providers: Firebase and OpenAI |
 | `cloud/CloudAgent.kt` | The agent: its name, instruction and tools |
 | `cloud/CloudViewModel.kt` | Runs the agent and holds the screen state |
+| `cloud/Approvals.kt` | Waiting delete approvals and your answers |
+| `cloud/CloudAssistantScreen.kt` | The chat screen with the provider switch |
 | `cloud/CloudErrors.kt` | Turns failures into messages |
 | `data/TaskStore.kt` | Saves the tasks |
 | `data/TaskTools.kt` | The three tools the agent can call |
@@ -70,6 +73,26 @@ All paths are under `app/src/main/java/com/example/pocketcrew/`.
 | `di/AppModule.kt` | Tells Hilt how to create the model and the store |
 
 The chat screen and the trace do not depend on the cloud. Later phases can reuse them.
+
+## OpenAI, the second provider
+
+The same agent and tools can run on an OpenAI model. ADK has a module for this: `google-adk-kotlin-integrations-openai`.
+
+```mermaid
+flowchart LR
+    Switch["Firebase / OpenAI switch"] --> VM["CloudViewModel"]
+    VM --> Agent["Same agent and tools"]
+    Agent -- "Firebase" --> Gemini["Gemini, through Firebase AI Logic"]
+    Agent -- "OpenAI (debug only)" --> GPT["gpt-5.4-mini, through OpenAI's API"]
+```
+
+- **Switching starts a new chat**, because each model keeps its own history. Your tasks stay.
+- **Debug builds only.** The key comes from `OPENAI_API_KEY` in `local.properties`. It is packed inside the app, so never share a debug APK.
+- **Release builds** have no key and no OpenAI library. `src/debug/.../cloud/OpenAi.kt` and `src/release/.../cloud/OpenAi.kt` have the same function names, so each build type gets its own.
+- **Model name:** ADK 2.2.0 uses the Chat Completions API and cannot set `reasoning_effort`. Newer OpenAI models call tools there only when it is `none`. `gpt-5.4-mini` uses `none` by default. Check this before you change the model.
+- **Cost:** OpenAI bills every request. App Check does not protect this provider.
+- **Errors:** a wrong key, a missing model and a reached limit have their own messages.
+- **Trace:** each row says `Cloud (Firebase)` or `Cloud (OpenAI)`.
 
 ## AI technologies we learned
 
@@ -233,8 +256,9 @@ The two files have the same function name, so each build type gets its own versi
 |---|---|
 | `data/TaskStoreTest.kt` | Saving, deleting, ids and unusual titles |
 | `data/TaskToolsTest.kt` | The three tools |
-| `cloud/CloudViewModelTest.kt` | Add, approve, decline, offline, retry and empty reply |
-| `cloud/CloudErrorsTest.kt` | Every error message |
+| `cloud/CloudViewModelTest.kt` | Add, approve, decline, offline, retry, empty reply and switching provider |
+| `cloud/CloudErrorsTest.kt` | Firebase and network error messages |
+| `testDebug/.../OpenAiErrorsTest.kt` | OpenAI error messages |
 | `trace/TraceMapperTest.kt` | Agent, tool call, tool result and error rows |
 
 `CloudViewModelTest` uses a **fake model** that gives prepared answers. So the tests need no network and no quota.
@@ -246,6 +270,7 @@ The two files have the same function name, so each build type gets its own versi
 - Decline kept the task. Approve deleted it.
 - The trace showed the tool calls and results.
 - No App Check error was logged.
+- The airplane mode check passed. This one was done by hand.
 
 ## Seen while testing
 
@@ -253,10 +278,62 @@ The two files have the same function name, so each build type gets its own versi
 - **Empty reply**: once, after a decline, the model sent nothing. It worked when tried again. The app now shows a message for this.
 - **Logcat warning** "response schema is not supported in Firebase": Firebase drops one optional part of each tool description. The tools still work.
 
+- **No approval dialog with OpenAI**: the model asked "do you approve?" in chat and never called `deleteTask`, so no dialog appeared. Nothing was deleted. The instruction in `CloudAgent.kt` now tells the model to call the tool at once. After the fix the dialog appeared with OpenAI, and Decline kept the task.
+
 ## Not done or not checked yet
 
-- **Airplane mode**: turn it on, send a message and check that you see the connection message. Then turn it off and tap Try again. After that, mark task 2.7 as done.
+- **OpenAI on a phone**: the switch, listing tasks and declining a delete work. Adding a task and approving a delete still need a test.
+- **Home's cloud status** checks Firebase only. With an OpenAI key and no Firebase, Home says the cloud is not set up.
 - **Quota and attestation messages**: tested only with unit tests.
 - **App Check enforcement**: check in the Firebase console that it is turned on for AI Logic. The app cannot show this.
 - **Release build with Play Integrity**: not tested.
 - **Chat history**: it is lost when you leave the screen. Saved history comes with Memory Chat.
+
+## Top 10 interview questions and answers
+
+### 1. What is the difference between calling an LLM and building an agent?
+
+A plain LLM call takes a prompt and returns text. An agent also has instructions and **tools**, so it can act. It can call a tool, read the result and then decide what to do next. Our agent does not only talk about tasks. It adds, lists and deletes them.
+
+### 2. What is ADK, and which parts did you use?
+
+ADK (Agent Development Kit) is Google's library for building agents. I used:
+
+- **`LlmAgent`**: the model, its instruction and its tools.
+- **Runner** (`InMemoryRunner`): runs the agent step by step.
+- **Session**: the history of one chat. Ours is kept in memory.
+- **Events**: each step of a run. The screen and the trace are built from them.
+
+### 3. How does tool calling work?
+
+The app tells the model which functions exist, with their names, descriptions and parameters. The model never runs code. It only replies "call `addTask` with this title". ADK runs the Kotlin function and sends the result back to the model. The model then writes the reply. In our code, `@Tool` marks a function, and KSP creates the description at build time.
+
+### 4. How do you stop the AI from deleting data by itself?
+
+`deleteTask` has `@Tool(requireConfirmation = true)`. ADK does not run it. It sends a request named `adk_request_confirmation`, and the app shows a dialog that names the task. The app sends back approve or decline. This is called **human-in-the-loop**. The check is in code, not in the prompt, so the model cannot skip it.
+
+### 5. How does the app call Gemini without an API key in the APK?
+
+It uses **Firebase AI Logic**. Google keeps the Gemini key on its side. **App Check** sends proof that the request comes from our real app. Debug builds use a debug token that is registered in the Firebase console. Release builds use Play Integrity.
+
+### 6. How did you add OpenAI without rewriting the agent?
+
+ADK has one `Model` interface. Gemini and OpenAI both implement it, so only the model changes. The agent, tools and approval stay the same. `CloudModel` creates the model for the chosen provider. Switching starts a new chat, because each runner keeps its own history.
+
+### 7. How do you protect the OpenAI key?
+
+The key is in `local.properties`, which Git ignores. Only **debug builds** get the key and the OpenAI library. That is not enough for real users, because anyone with the APK can read a key inside it. For production I would keep the key on a **server**, and the app would call that server.
+
+### 8. How do you handle errors in an AI app?
+
+Each common problem has a clear message: offline, quota used up, app not registered, wrong key and empty reply. The app does not retry by itself. When the user taps **Try again** after a tool already ran, the app does not resend the same message. It asks the agent to continue, so a task is not added twice.
+
+### 9. How do you test an AI feature when the answers are not always the same?
+
+Unit tests use a **fake model** that returns prepared answers. So I can test tool calls, approve, decline, offline and retry. The tests need no network and cost nothing. They do not check how well the real model understands people. That needs testing with the real model.
+
+### 10. What problems did you find?
+
+- **Empty reply:** once the model sent nothing after a decline. The app now shows a message.
+- **Slow reply:** one answer took more than a minute, so a loading state is needed.
+- **Model changes:** OpenAI is shutting down `gpt-4.1`. Its newer model calls tools through the API that ADK 2.2.0 uses only with a setting that ADK cannot send. I chose `gpt-5.4-mini`, which has that setting by default.
