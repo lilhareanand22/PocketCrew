@@ -15,6 +15,7 @@ const val EMPTY_REPLY_MESSAGE = "The assistant sent an empty reply."
 /** Turns a failed cloud request into a message the user can act on. */
 fun cloudErrorMessage(error: Throwable): String {
     val causes = generateSequence(error) { it.cause }.toList()
+    openAiErrorMessage(causes)?.let { return it }
     return when {
         causes.any { it is QuotaExceededException } -> QUOTA_MESSAGE
         causes.any { it.mentionsAppCheck() } -> ATTESTATION_MESSAGE

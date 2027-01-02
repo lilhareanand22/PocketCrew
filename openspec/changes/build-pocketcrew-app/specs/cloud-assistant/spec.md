@@ -36,8 +36,8 @@ The system SHALL ask the user to approve each task deletion before it happens.
 - **WHEN** the approval request is shown
 - **THEN** it says which task will be deleted
 
-### Requirement: Cloud access uses no secret key
-The app SHALL NOT contain a Gemini API key or any other secret credential. Cloud requests SHALL be protected by app attestation.
+### Requirement: Release builds contain no secret key
+Release builds SHALL NOT contain an API key, any other secret credential or the OpenAI library. Debug builds MAY contain the developer's own OpenAI key, read from `local.properties`, which is never committed. Firebase requests SHALL be protected by app attestation.
 
 #### Scenario: Attestation fails
 - **WHEN** the cloud rejects a request because the app is not attested
@@ -45,7 +45,22 @@ The app SHALL NOT contain a Gemini API key or any other secret credential. Cloud
 
 #### Scenario: Release build
 - **WHEN** a release build is produced
-- **THEN** it does not contain the debug attestation provider
+- **THEN** it does not contain the debug attestation provider, the OpenAI library or an OpenAI key
+
+### Requirement: The user can choose the cloud provider
+When a build has both Firebase and an OpenAI key, the Cloud Assistant SHALL let the user choose between them. Both SHALL use the same tasks, tools and delete approval.
+
+#### Scenario: Switch provider
+- **WHEN** the user switches to the other provider
+- **THEN** a new chat starts on that provider and the saved tasks are kept
+
+#### Scenario: No OpenAI key
+- **WHEN** the build has no OpenAI key
+- **THEN** no provider switch is shown and Firebase is used
+
+#### Scenario: OpenAI rejects the key
+- **WHEN** OpenAI rejects a request because the key is wrong
+- **THEN** the user sees a message that says to check the key
 
 ### Requirement: Cloud failures are recoverable
 The system SHALL show a clear message when a cloud request fails, and SHALL let the user try again.

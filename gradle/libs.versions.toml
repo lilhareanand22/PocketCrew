@@ -47,6 +47,7 @@ adk-core = { group = "com.google.adk", name = "google-adk-kotlin-core-android", 
 adk-firebase = { group = "com.google.adk", name = "google-adk-kotlin-firebase-android", version.ref = "adk" }
 adk-litertlm = { group = "com.google.adk", name = "google-adk-kotlin-litertlm-android", version.ref = "adk" }
 adk-mlkit = { group = "com.google.adk", name = "google-adk-kotlin-mlkit-android", version.ref = "adkMlkit" }
+adk-openai = { group = "com.google.adk", name = "google-adk-kotlin-integrations-openai-android", version.ref = "adk" }
 adk-processor = { group = "com.google.adk", name = "google-adk-kotlin-processor", version.ref = "adk" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-ai = { group = "com.google.firebase", name = "firebase-ai" }

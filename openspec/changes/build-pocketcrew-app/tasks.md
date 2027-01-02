@@ -21,8 +21,10 @@ Needs from the user first: a Firebase project on the Spark plan, AI Logic set up
 - [x] 2.4 Prove that a tool call and a delete approval work with `GenerativeBackend.googleAI()`. Verify on the phone. If this fails, stop and tell the user before trying another provider.
 - [x] 2.5 Build the shared chat screen, the `CloudViewModel` and the approval dialog that names the task. Verify approve and decline with unit tests that use a fake `Model`.
 - [x] 2.6 Add the event-to-trace mapper and the trace panel. Verify with unit tests for agent, tool call, tool result and error rows.
-- [ ] 2.7 Handle offline, quota and attestation errors with clear messages. Verify with unit tests for each message and an airplane mode check.
+- [x] 2.7 Handle offline, quota and attestation errors with clear messages. Verify with unit tests for each message and an airplane mode check.
 - [x] 2.8 Run `./gradlew assembleDebug testDebugUnitTest`, fix any errors, then stop for the user to test Cloud Assistant.
+- [x] 2.9 Add OpenAI as a second provider in debug builds, with a switch that starts a new chat and messages for OpenAI errors. Verify with unit tests, and check that the release variant has no OpenAI library and no key.
+- [ ] 2.10 Stop for the user to test OpenAI on the phone. Verify a real reply, an added task and an approved delete.
 
 ## 3. Gemma
 
@@ -74,6 +76,6 @@ Needs from the user first: a Firebase project on the Spark plan, AI Logic set up
 - [ ] 7.1 Check every screen for offline, low memory, failed download and unsupported phone. Verify that each shows a clear message and a way forward.
 - [ ] 7.2 Check dark theme, large text and TalkBack labels on every screen. Verify that nothing is cut off or unlabelled.
 - [ ] 7.3 Build the release variant and add any keep rules it needs. Verify that it opens and that each on-device screen works.
-- [ ] 7.4 Search the app and the repository for secrets. Verify that there is no Gemini key, debug token or `google-services.json` in Git.
+- [ ] 7.4 Search the app and the repository for secrets. Verify that there is no Gemini key, OpenAI key, debug token or `google-services.json` in Git, and no OpenAI key in the release APK.
 - [ ] 7.5 Update the README with what was tested, and state that real Gemini Nano is untested. Verify it against the final app.
 - [ ] 7.6 Run `./gradlew assembleDebug testDebugUnitTest`, fix any errors, then stop for the user's final test.

@@ -43,6 +43,8 @@ fun ChatScreen(
     onApprove: () -> Unit,
     onDecline: () -> Unit,
     onBack: () -> Unit,
+    /** Extra controls that one mode shows above the messages. */
+    header: @Composable () -> Unit = {},
 ) {
     var showTrace by rememberSaveable { mutableStateOf(false) }
 
@@ -60,6 +62,7 @@ fun ChatScreen(
                     .imePadding()
                     .padding(horizontal = 16.dp),
         ) {
+            header()
             Messages(state, onRetry, Modifier.weight(1f))
             MessageInput(enabled = state.canSend, onSend = onSend)
         }

@@ -6,16 +6,23 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.FirebaseAI
 import com.google.firebase.ai.type.GenerativeBackend
 
-/** Creates the cloud model. Tests replace it with a fake. */
+/** Creates the model of a cloud provider. Tests replace it with a fake. */
 fun interface CloudModel {
-    fun create(): Model
+    fun create(provider: CloudProvider): Model
 }
 
-/** Gemini through Firebase AI, on the Gemini Developer API free tier. */
-fun firebaseCloudModel() =
-    CloudModel {
-        Firebase.create(
-            "gemini-4-hydrogen",
-            FirebaseAI.getInstance(FirebaseApp.getInstance(), GenerativeBackend.googleAI()),
-        )
+/** The real models. */
+fun cloudModels() =
+    CloudModel { provider ->
+        when (provider) {
+            CloudProvider.FIREBASE -> firebaseModel()
+            CloudProvider.OPENAI -> openAiModel()
+        }
     }
+
+/** Gemini through Firebase AI, on the Gemini Developer API free tier. */
+private fun firebaseModel() =
+    Firebase.create(
+        "gemini-4-hydrogen",
+        FirebaseAI.getInstance(FirebaseApp.getInstance(), GenerativeBackend.googleAI()),
+    )

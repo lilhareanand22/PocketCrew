@@ -49,3 +49,18 @@ Firebase AI rejects requests from apps that App Check does not know. Debug build
 3. In the Firebase console, open **Security > App Check > Apps**, choose **Manage debug tokens** for this app and add the token.
 
 Keep the token private. Do not commit it. Reinstalling the app creates a new one.
+
+## OpenAI setup (optional, debug builds only)
+
+Cloud Assistant can also use OpenAI. When the build has a key, the screen shows a **Firebase / OpenAI** switch.
+
+1. Create an API key in your OpenAI account and set a spending limit. API calls are billed to that account.
+2. Add this line to `local.properties`, which Git ignores:
+
+   ```properties
+   OPENAI_API_KEY=your-key
+   ```
+
+3. Build again.
+
+**Do not share a debug APK.** The key is packed inside it, and anyone who has the file can read it. Release builds contain no key and no OpenAI library.

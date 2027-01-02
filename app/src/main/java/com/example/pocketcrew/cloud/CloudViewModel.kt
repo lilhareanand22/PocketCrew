@@ -11,12 +11,8 @@ import com.example.pocketcrew.trace.toTraceRows
 import com.example.pocketcrew.ui.chat.ChatMessage
 import com.example.pocketcrew.ui.chat.ChatUiState
 import com.google.adk.kt.events.Event
-import com.google.adk.kt.events.ToolConfirmation
 import com.google.adk.kt.runners.InMemoryRunner
 import com.google.adk.kt.types.Content
-import com.google.adk.kt.types.FunctionCall
-import com.google.adk.kt.types.FunctionResponse
-import com.google.adk.kt.types.Part
 import com.google.adk.kt.types.Role
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -28,25 +24,36 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val USER_ID = "user"
+private const val SESSION_ID = "cloud_assistant"
+
 @HiltViewModel
 class CloudViewModel
     @Inject
     constructor(
         cloudConfig: CloudConfig,
-        cloudModel: CloudModel,
+        private val cloudModel: CloudModel,
         private val networkMonitor: NetworkMonitor,
         private val taskStore: TaskStore,
     ) : ViewModel() {
+        /** The cloud services this build can use. The user can switch when there are two. */
+        val providers: List<CloudProvider> =
+            listOfNotNull(
+                CloudProvider.FIREBASE.takeIf { cloudConfig.isConfigured },
+                CloudProvider.OPENAI.takeIf { cloudConfig.hasOpenAiKey },
+            )
+
+        private val _provider = MutableStateFlow(providers.firstOrNull() ?: CloudProvider.FIREBASE)
+        val provider: StateFlow<CloudProvider> = _provider.asStateFlow()
+
         // Lazy, because Firebase cannot create the model when the app is not set up.
-        private val runner by lazy {
-            InMemoryRunner(cloudAgent(cloudModel.create(), taskStore), appName = "pocket_crew")
-        }
+        private var runner: InMemoryRunner? = null
 
         private val _state =
             MutableStateFlow(
                 ChatUiState(
                     unavailable =
-                        if (cloudConfig.isConfigured) {
+                        if (providers.isNotEmpty()) {
                             null
                         } else {
                             "The cloud is not set up. Add google-services.json and rebuild."
@@ -55,13 +62,24 @@ class CloudViewModel
             )
         val state: StateFlow<ChatUiState> = _state.asStateFlow()
 
-        /** Approval requests from the current turn, and the user's answers so far. */
-        private val approvals = ArrayDeque<FunctionCall>()
-        private val answers = mutableListOf<Part>()
+        private val approvals = Approvals(taskStore)
 
         private var lastRequest: Content? = null
         private var toolRan = false
         private var replied = false
+
+        /** Where a step ran, as the trace shows it. */
+        private val backend: String get() = "Cloud (${_provider.value.label})"
+
+        /** Changes the cloud service. This starts a new chat, because each model has its own history. */
+        fun selectProvider(provider: CloudProvider) {
+            if (provider == _provider.value || provider !in providers || _state.value.isWorking) return
+            _provider.value = provider
+            runner = null
+            lastRequest = null
+            approvals.clear()
+            _state.update { ChatUiState(unavailable = it.unavailable) }
+        }
 
         /** Shows the user's message in the chat and sends it to the agent. */
         fun send(text: String) {
@@ -89,23 +107,10 @@ class CloudViewModel
          * sends all the answers back to the agent.
          */
         private fun answerApproval(confirmed: Boolean) {
-            val request = approvals.removeFirstOrNull() ?: return
-            answers +=
-                Part(
-                    functionResponse =
-                        FunctionResponse(
-                            name = FunctionCall.REQUEST_CONFIRMATION_FUNCTION_CALL_NAME,
-                            id = request.id,
-                            response = mapOf(ToolConfirmation.CONFIRMED_KEY to confirmed),
-                        ),
-                )
-            if (approvals.isNotEmpty()) {
-                showNextApproval()
-            } else {
-                // ADK expects all the answers of a turn in one message.
-                _state.update { it.copy(approvalQuestion = null) }
-                run(Content(role = Role.USER, parts = answers.toList()))
-            }
+            if (approvals.isEmpty) return
+            val reply = approvals.answer(confirmed)
+            showNextApproval()
+            reply?.let(::run)
         }
 
         /**
@@ -117,7 +122,6 @@ class CloudViewModel
             toolRan = false
             replied = false
             approvals.clear()
-            answers.clear()
             _state.update { it.copy(isWorking = true, error = null) }
 
             viewModelScope.launch {
@@ -125,9 +129,9 @@ class CloudViewModel
                     if (!networkMonitor.isOnline.first()) {
                         fail(OFFLINE_MESSAGE)
                     } else {
-                        runner.runAsync(USER_ID, SESSION_ID, newMessage = request).collect(::onEvent)
+                        currentRunner().runAsync(USER_ID, SESSION_ID, newMessage = request).collect(::onEvent)
                         // The model can finish without any text. Say so instead of staying silent.
-                        val silent = !replied && approvals.isEmpty() && _state.value.error == null
+                        val silent = !replied && approvals.isEmpty && _state.value.error == null
                         if (silent) fail(EMPTY_REPLY_MESSAGE)
                     }
                 } catch (e: CancellationException) {
@@ -140,12 +144,19 @@ class CloudViewModel
             }
         }
 
+        /** The runner of the chosen provider. It holds the chat history. */
+        private fun currentRunner(): InMemoryRunner =
+            runner ?: InMemoryRunner(
+                cloudAgent(cloudModel.create(_provider.value), taskStore),
+                appName = "pocket_crew",
+            ).also { runner = it }
+
         /**
          * Handles one event from the agent. Adds it to the trace, then picks up errors,
          * approval requests, tool results and reply text.
          */
         private fun onEvent(event: Event) {
-            _state.update { it.copy(trace = it.trace + event.toTraceRows(BACKEND)) }
+            _state.update { it.copy(trace = it.trace + event.toTraceRows(backend)) }
 
             val error = event.errorMessage ?: event.errorCode
             if (error != null) {
@@ -153,10 +164,7 @@ class CloudViewModel
                 return
             }
 
-            approvals +=
-                event
-                    .functionCalls()
-                    .filter { it.name == FunctionCall.REQUEST_CONFIRMATION_FUNCTION_CALL_NAME }
+            approvals.add(event)
             // A tool that is still waiting for approval has not run yet.
             if (event.functionResponses().isNotEmpty() && event.actions.requestedToolConfirmations.isEmpty()) {
                 toolRan = true
@@ -171,32 +179,16 @@ class CloudViewModel
 
         /** Shows an error, adds it to the trace and drops any waiting approvals. */
         private fun fail(message: String) {
-            val row = TraceRow(TraceKind.ERROR, "task_assistant", BACKEND, message)
+            val row = TraceRow(TraceKind.ERROR, "task_assistant", backend, message)
             approvals.clear()
             _state.update { it.copy(error = message, trace = it.trace + row) }
         }
 
         /** Puts the first waiting question on screen, or clears it if there is none. */
         private fun showNextApproval() {
-            val question = approvals.firstOrNull()?.let(::approvalQuestion)
-            _state.update { it.copy(approvalQuestion = question) }
-        }
-
-        /** Names what will happen, using the tool call that is waiting for approval. */
-        private fun approvalQuestion(request: FunctionCall): String {
-            // ADK keeps the names of these two keys private.
-            val call = request.args["originalFunctionCall"] as? Map<*, *>
-            val id = ((call?.get("args") as? Map<*, *>)?.get("id") as? Number)?.toInt()
-            val task = id?.let(taskStore::find)
-            return if (task != null) "Delete the task \"${task.title}\"?" else "Delete the task with id $id?"
-        }
-
-        /** Wraps plain text as a user message that ADK understands. */
-        private fun userText(text: String) = Content.fromText(Role.USER, text)
-
-        private companion object {
-            const val BACKEND = "Cloud"
-            const val USER_ID = "user"
-            const val SESSION_ID = "cloud_assistant"
+            _state.update { it.copy(approvalQuestion = approvals.question) }
         }
     }
+
+/** Wraps plain text as a user message that ADK understands. */
+private fun userText(text: String) = Content.fromText(Role.USER, text)
