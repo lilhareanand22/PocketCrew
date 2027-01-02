@@ -4,12 +4,11 @@ import com.google.firebase.ai.type.APINotConfiguredException
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ServiceDisabledException
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.IOException
 
 class CloudErrorsTest {
-
     @Test
     fun `no network`() {
         val error = RuntimeException("Something went wrong", IOException("Unable to resolve host"))
@@ -42,17 +41,19 @@ class CloudErrorsTest {
 
     /** Firebase does not let apps create its exceptions, so the test uses reflection. */
     private inline fun <reified T : Throwable> firebase(message: String): T {
-        val constructor = T::class.java.declaredConstructors
-            .filter { it.parameterTypes.firstOrNull() == String::class.java }
-            .minBy { it.parameterCount }
+        val constructor =
+            T::class.java.declaredConstructors
+                .filter { it.parameterTypes.firstOrNull() == String::class.java }
+                .minBy { it.parameterCount }
         constructor.isAccessible = true
-        val arguments = constructor.parameterTypes.map { type ->
-            when (type) {
-                String::class.java -> message
-                List::class.java -> emptyList<Any>()
-                else -> null
+        val arguments =
+            constructor.parameterTypes.map { type ->
+                when (type) {
+                    String::class.java -> message
+                    List::class.java -> emptyList<Any>()
+                    else -> null
+                }
             }
-        }
         return constructor.newInstance(*arguments.toTypedArray()) as T
     }
 }

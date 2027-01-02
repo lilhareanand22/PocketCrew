@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
 }
 
 // Each developer adds their own Firebase file, so the app must also build without it.
@@ -48,6 +50,27 @@ android {
             merges += "**/META-INF/DEPENDENCIES"
         }
     }
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+        checkReleaseBuilds = false
+        htmlReport = true
+        xmlReport = true
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+ktlint {
+    version.set(libs.versions.ktlint)
+}
+
+detekt {
+    // By default, detekt skips the debug, release and androidTest source sets.
+    source.setFrom("src")
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
 }
 
 dependencies {
@@ -81,12 +104,28 @@ dependencies {
     implementation(libs.mlkit.genai.common)
     implementation(libs.mlkit.genai.prompt)
 
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    // Compose ui-test brings in 3.5.0, which crashes on SDK 37.
+    testImplementation(libs.androidx.espresso.core)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+// Stage order for verifyAll. mustRunAfter, not dependsOn, so each stage can still run alone.
+tasks.configureEach {
+    when {
+        name == "ktlintCheck" -> mustRunAfter(":verifyAllStart")
+        name == "detekt" -> mustRunAfter("ktlintCheck")
+        name == "preBuild" || name == "assembleDebug" -> mustRunAfter("detekt")
+        name == "testDebugUnitTest" -> mustRunAfter("assembleDebug")
+        name.startsWith("lint") -> mustRunAfter("testDebugUnitTest")
+    }
 }

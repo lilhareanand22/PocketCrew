@@ -16,7 +16,10 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TracePanel(rows: List<TraceRow>, onClose: () -> Unit) {
+fun TracePanel(
+    rows: List<TraceRow>,
+    onClose: () -> Unit,
+) {
     ModalBottomSheet(onDismissRequest = onClose) {
         Text("Agent Trace", Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge)
         LazyColumn(

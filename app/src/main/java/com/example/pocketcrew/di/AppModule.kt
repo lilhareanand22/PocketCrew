@@ -22,17 +22,18 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
-
     // Firebase starts itself only when the app was built with a google-services.json.
     @Provides
     @Singleton
-    fun cloudConfig(@ApplicationContext context: Context) =
-        CloudConfig(isConfigured = FirebaseApp.getApps(context).isNotEmpty())
+    fun cloudConfig(
+        @ApplicationContext context: Context,
+    ) = CloudConfig(isConfigured = FirebaseApp.getApps(context).isNotEmpty())
 
     @Provides
     @Singleton
-    fun networkMonitor(@ApplicationContext context: Context): NetworkMonitor =
-        AndroidNetworkMonitor(context)
+    fun networkMonitor(
+        @ApplicationContext context: Context,
+    ): NetworkMonitor = AndroidNetworkMonitor(context)
 
     @Provides
     @Singleton
@@ -40,8 +41,9 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun gemmaModelFile(@ApplicationContext context: Context) =
-        GemmaModelFile(context.noBackupFilesDir)
+    fun gemmaModelFile(
+        @ApplicationContext context: Context,
+    ) = GemmaModelFile(context.noBackupFilesDir)
 
     @Provides
     @Singleton
@@ -49,7 +51,9 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun taskStore(@ApplicationContext context: Context): TaskStore {
+    fun taskStore(
+        @ApplicationContext context: Context,
+    ): TaskStore {
         val preferences = context.getSharedPreferences("tasks", Context.MODE_PRIVATE)
         return TaskStore(
             load = { preferences.getString("tasks", "").orEmpty() },

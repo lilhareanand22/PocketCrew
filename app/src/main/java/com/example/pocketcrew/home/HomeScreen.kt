@@ -27,11 +27,12 @@ fun HomeScreen(
 ) {
     ScreenScaffold(title = Screen.HOME.title) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatusCard("Cloud (Firebase AI)", state.cloud.message())
@@ -53,7 +54,11 @@ fun HomeScreen(
 }
 
 @Composable
-private fun StatusCard(title: String, message: String, action: @Composable () -> Unit = {}) {
+private fun StatusCard(
+    title: String,
+    message: String,
+    action: @Composable () -> Unit = {},
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),

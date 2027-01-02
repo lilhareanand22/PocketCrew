@@ -2,7 +2,10 @@ package com.example.pocketcrew.ui.chat
 
 import com.example.pocketcrew.trace.TraceRow
 
-data class ChatMessage(val fromUser: Boolean, val text: String)
+data class ChatMessage(
+    val fromUser: Boolean,
+    val text: String,
+)
 
 data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),

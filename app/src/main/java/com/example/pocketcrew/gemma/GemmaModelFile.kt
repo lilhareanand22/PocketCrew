@@ -3,7 +3,9 @@ package com.example.pocketcrew.gemma
 import java.io.File
 
 /** Where the Gemma model lives on the phone. */
-class GemmaModelFile(directory: File) {
+class GemmaModelFile(
+    directory: File,
+) {
     val file = File(directory, FILE_NAME)
 
     // A download is written elsewhere and renamed to this name only once it is complete.

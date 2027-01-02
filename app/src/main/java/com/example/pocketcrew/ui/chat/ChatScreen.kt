@@ -50,12 +50,13 @@ fun ChatScreen(
         actions = { TextButton(onClick = { showTrace = true }) { Text("Trace") } },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .imePadding()
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .imePadding()
+                    .padding(horizontal = 16.dp),
         ) {
             Messages(state, onRetry, Modifier.weight(1f))
             MessageInput(enabled = state.canSend, onSend = onSend)
@@ -67,7 +68,11 @@ fun ChatScreen(
 }
 
 @Composable
-private fun Messages(state: ChatUiState, onRetry: () -> Unit, modifier: Modifier) {
+private fun Messages(
+    state: ChatUiState,
+    onRetry: () -> Unit,
+    modifier: Modifier,
+) {
     val listState = rememberLazyListState()
     LaunchedEffect(state.messages.size, state.isWorking, state.error) {
         val count = listState.layoutInfo.totalItemsCount
@@ -99,9 +104,10 @@ private fun MessageBubble(message: ChatMessage) {
         contentAlignment = if (message.fromUser) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         Card(
-            colors = CardDefaults.cardColors(
-                containerColor = if (message.fromUser) colors.primaryContainer else colors.surfaceVariant,
-            ),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = if (message.fromUser) colors.primaryContainer else colors.surfaceVariant,
+                ),
         ) {
             Text(message.text, Modifier.padding(12.dp))
         }
@@ -109,7 +115,10 @@ private fun MessageBubble(message: ChatMessage) {
 }
 
 @Composable
-private fun MessageInput(enabled: Boolean, onSend: (String) -> Unit) {
+private fun MessageInput(
+    enabled: Boolean,
+    onSend: (String) -> Unit,
+) {
     var draft by rememberSaveable { mutableStateOf("") }
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),

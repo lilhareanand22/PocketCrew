@@ -10,11 +10,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TraceMapperTest {
+    private fun event(
+        part: Part,
+        partial: Boolean = false,
+    ) = Event(author = "helper", content = Content(parts = listOf(part)), partial = partial)
 
-    private fun event(part: Part, partial: Boolean = false) =
-        Event(author = "helper", content = Content(parts = listOf(part)), partial = partial)
-
-    private fun row(kind: TraceKind, detail: String) = TraceRow(kind, "helper", "Cloud", detail)
+    private fun row(
+        kind: TraceKind,
+        detail: String,
+    ) = TraceRow(kind, "helper", "Cloud", detail)
 
     @Test
     fun `agent reply`() {

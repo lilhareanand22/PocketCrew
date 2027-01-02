@@ -11,21 +11,22 @@ import kotlinx.coroutines.flow.map
 class MlKitNanoClient(
     private val model: GenerativeModel = Generation.getClient(),
 ) : NanoClient {
-
-    override suspend fun status(): NanoStatus = try {
-        when (model.checkStatus()) {
-            FeatureStatus.AVAILABLE -> NanoStatus.READY
-            FeatureStatus.DOWNLOADABLE -> NanoStatus.DOWNLOADABLE
-            FeatureStatus.DOWNLOADING -> NanoStatus.DOWNLOADING
-            else -> NanoStatus.NOT_SUPPORTED
+    override suspend fun status(): NanoStatus =
+        try {
+            when (model.checkStatus()) {
+                FeatureStatus.AVAILABLE -> NanoStatus.READY
+                FeatureStatus.DOWNLOADABLE -> NanoStatus.DOWNLOADABLE
+                FeatureStatus.DOWNLOADING -> NanoStatus.DOWNLOADING
+                else -> NanoStatus.NOT_SUPPORTED
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            NanoStatus.UNKNOWN
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        NanoStatus.UNKNOWN
-    }
 
-    override fun download(): Flow<Unit> = model.download().map { status ->
-        if (status is DownloadStatus.DownloadFailed) throw status.e
-    }
+    override fun download(): Flow<Unit> =
+        model.download().map { status ->
+            if (status is DownloadStatus.DownloadFailed) throw status.e
+        }
 }

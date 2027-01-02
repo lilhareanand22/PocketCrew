@@ -12,9 +12,10 @@ fun interface CloudModel {
 }
 
 /** Gemini through Firebase AI, on the Gemini Developer API free tier. */
-fun firebaseCloudModel() = CloudModel {
-    Firebase.create(
-        "gemini-4-hydrogen",
-        FirebaseAI.getInstance(FirebaseApp.getInstance(), GenerativeBackend.googleAI()),
-    )
-}
+fun firebaseCloudModel() =
+    CloudModel {
+        Firebase.create(
+            "gemini-4-hydrogen",
+            FirebaseAI.getInstance(FirebaseApp.getInstance(), GenerativeBackend.googleAI()),
+        )
+    }

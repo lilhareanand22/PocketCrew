@@ -1,6 +1,8 @@
 package com.example.pocketcrew.trace
 
-enum class TraceKind(val label: String) {
+enum class TraceKind(
+    val label: String,
+) {
     AGENT("Agent"),
     TOOL_CALL("Tool call"),
     TOOL_RESULT("Tool result"),

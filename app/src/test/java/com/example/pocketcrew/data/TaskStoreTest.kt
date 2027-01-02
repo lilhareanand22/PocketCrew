@@ -5,7 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TaskStoreTest {
-
     private var saved = ""
     private val store = TaskStore(load = { saved }, save = { saved = it })
 

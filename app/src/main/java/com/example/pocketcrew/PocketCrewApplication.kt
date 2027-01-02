@@ -8,7 +8,6 @@ import javax.inject.Inject
 
 @HiltAndroidApp
 class PocketCrewApplication : Application() {
-
     @Inject lateinit var cloudConfig: CloudConfig
 
     override fun onCreate() {

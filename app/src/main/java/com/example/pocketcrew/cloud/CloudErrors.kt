@@ -24,5 +24,4 @@ fun cloudErrorMessage(error: Throwable): String {
     }
 }
 
-private fun Throwable.mentionsAppCheck() =
-    message.orEmpty().contains("App Check", ignoreCase = true)
+private fun Throwable.mentionsAppCheck() = message.orEmpty().contains("App Check", ignoreCase = true)

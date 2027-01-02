@@ -27,3 +27,8 @@ service-account*.json
 .env
 .env.*
 !.env.example
+
+# Claude Code: share the hooks, keep other Claude files local
+.claude/*
+!.claude/settings.json
+!.claude/hooks/

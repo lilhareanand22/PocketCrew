@@ -5,7 +5,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TaskToolsTest {
-
     private var saved = ""
     private val store = TaskStore(load = { saved }, save = { saved = it })
     private val tools = TaskTools(store)

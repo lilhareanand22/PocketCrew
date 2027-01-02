@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StatusMessagesTest {
-
     @Test
     fun `cloud messages`() {
         assertEquals("Checking…", CloudStatus.CHECKING.message())
@@ -22,16 +21,17 @@ class StatusMessagesTest {
 
     @Test
     fun `nano messages`() {
-        val expected = mapOf(
-            NanoStatus.CHECKING to "Checking…",
-            NanoStatus.READY to "Ready",
-            NanoStatus.DOWNLOADABLE to
-                "Supported, but not downloaded. Gemma is used until you download it.",
-            NanoStatus.DOWNLOADING to "Downloading. Gemma is used until it is ready.",
-            NanoStatus.NOT_SUPPORTED to
-                "Not supported on this phone. Gemma will be used instead.",
-            NanoStatus.UNKNOWN to "Status could not be read. Gemma will be used instead.",
-        )
+        val expected =
+            mapOf(
+                NanoStatus.CHECKING to "Checking…",
+                NanoStatus.READY to "Ready",
+                NanoStatus.DOWNLOADABLE to
+                    "Supported, but not downloaded. Gemma is used until you download it.",
+                NanoStatus.DOWNLOADING to "Downloading. Gemma is used until it is ready.",
+                NanoStatus.NOT_SUPPORTED to
+                    "Not supported on this phone. Gemma will be used instead.",
+                NanoStatus.UNKNOWN to "Status could not be read. Gemma will be used instead.",
+            )
         assertEquals(expected, NanoStatus.entries.associateWith { it.message() })
     }
 

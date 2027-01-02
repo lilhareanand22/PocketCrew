@@ -1,0 +1,13 @@
+# Only the differences from detekt's default rules.
+complexity:
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    excludes: ['**/ui/theme/**', '**/test/**', '**/androidTest/**']
