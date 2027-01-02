@@ -271,6 +271,7 @@ The two files have the same function name, so each build type gets its own versi
 - The trace showed the tool calls and results.
 - No App Check error was logged.
 - The airplane mode check passed. This one was done by hand.
+- With OpenAI, listing and adding tasks worked, and so did declining and approving a delete.
 
 ## Seen while testing
 
@@ -282,7 +283,7 @@ The two files have the same function name, so each build type gets its own versi
 
 ## Not done or not checked yet
 
-- **OpenAI on a phone**: the switch, listing tasks and declining a delete work. Adding a task and approving a delete still need a test.
+- **Firebase after the instruction change**: deleting a task has not been tried again with Gemini.
 - **Home's cloud status** checks Firebase only. With an OpenAI key and no Firebase, Home says the cloud is not set up.
 - **Quota and attestation messages**: tested only with unit tests.
 - **App Check enforcement**: check in the Firebase console that it is turned on for AI Logic. The app cannot show this.

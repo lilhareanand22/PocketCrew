@@ -24,7 +24,7 @@ Needs from the user first: a Firebase project on the Spark plan, AI Logic set up
 - [x] 2.7 Handle offline, quota and attestation errors with clear messages. Verify with unit tests for each message and an airplane mode check.
 - [x] 2.8 Run `./gradlew assembleDebug testDebugUnitTest`, fix any errors, then stop for the user to test Cloud Assistant.
 - [x] 2.9 Add OpenAI as a second provider in debug builds, with a switch that starts a new chat and messages for OpenAI errors. Verify with unit tests, and check that the release variant has no OpenAI library and no key.
-- [ ] 2.10 Stop for the user to test OpenAI on the phone. Verify a real reply, an added task and an approved delete.
+- [x] 2.10 Stop for the user to test OpenAI on the phone. Verify a real reply, an added task and an approved delete.
 
 ## 3. Gemma
 
